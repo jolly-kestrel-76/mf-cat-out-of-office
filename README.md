@@ -60,10 +60,12 @@ trailing padding, not only whitespace, 1–200 characters, encodable as
 UTF-8. The output path honours `MAKEFUN_OUTPUT_DIR` and falls back to
 `/output`. The file is written to a temp file in the same directory and
 renamed over `entry.txt`, so reruns are byte-identical and no reader ever
-sees a half-written entry. `python3 main.py --print` previews the line;
+sees a half-written entry. The temp file is chmodded to 0644 before the
+rename (mkstemp alone would leave it a private 0600), so `entry.txt` is
+readable by any user. `python3 main.py --print` previews the line;
 `python3 main.py --self-test` checks the boundaries (1 and 200 characters,
-counted as characters not bytes), every rejection case, and byte-identical
-reruns.
+counted as characters not bytes), every rejection case, byte-identical
+reruns, and the 0644 output mode.
 
 ## Run it
 ```sh

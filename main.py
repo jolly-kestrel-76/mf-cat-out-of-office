@@ -59,6 +59,9 @@ def write_entry(directory: Path, text: str) -> Path:
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(text.encode("utf-8") + b"\n")
+        # mkstemp creates the temp file mode 0600; the grader reads
+        # /output as another user, so the entry must be world-readable.
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, target)
     except BaseException:
         try:
@@ -112,7 +115,11 @@ def self_test() -> int:
         assert first == second
         assert first == ENTRY.encode("utf-8") + b"\n"
         assert first.decode("utf-8").strip() == ENTRY
-        checks += 3
+        # The grader reads /output as another user: entry.txt must be
+        # world-readable (0644), not mkstemp's private 0600.
+        mode = (Path(tmp) / "entry.txt").stat().st_mode & 0o777
+        assert mode == 0o644, f"entry.txt mode is {mode:04o}, want 0644"
+        checks += 4
 
     print(f"self-test passed ({checks} checks); entry is {len(ENTRY)} characters")
     return 0
